@@ -120,10 +120,20 @@ input[type=range]::-moz-range-thumb{
   margin-top:16px; font-size:13.5px; color:var(--text-dim); line-height:1.6;
 }
 .summary b{ color:var(--text); font-weight:600; }
+dialog{
+  margin:auto; padding:24px; width:min(340px, 92vw);
+  background:var(--panel); color:var(--text); border:1px solid var(--line);
+  border-radius:14px; color-scheme:dark;
+}
+dialog::backdrop{background:rgb(5 12 22 / 80%);}
+dialog form, dialog label{display:grid; gap:8px;}
+dialog form{gap:16px; margin-bottom:12px;}
+dialog input{min-width:0; padding:10px; font:inherit; border-radius:6px;
+  border:1px solid var(--text-dim); background:var(--box); color:var(--text);}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="viewer">
   <div class="top-row">
     <h1>電子配置</h1>
     <div class="credit">作成者:kokaじゃない（AIを使用）</div>
@@ -153,6 +163,18 @@ input[type=range]::-moz-range-thumb{
 
   <div class="summary" id="summary"></div>
 </div>
+
+<dialog id="loginDialog" aria-label="ログイン">
+  <form id="loginForm" lang="en" autocomplete="off">
+    <label>Username<input name="username" autofocus></label>
+    <label>Password<input name="password" type="password"></label>
+    <button class="nav-btn" type="submit">Login</button>
+  </form>
+  <button class="nav-btn" id="cancelLogin" type="button">戻る</button>
+</dialog>
+<section class="wrap" id="hiddenArea" aria-label="隠しページ" hidden>
+  <button class="nav-btn" id="returnButton" type="button">戻る</button>
+</section>
 
 <script>
 const ELEMENTS = [
@@ -290,11 +312,60 @@ function render(Z){
   });
 }
 
-slider.addEventListener('input', ()=>{
-  const Z = parseInt(slider.value);
-  render(Z);
-  prevBtn.disabled = Z<=1;
-  nextBtn.disabled = Z>=54;
+const sequence = [7, 21, 8, 21, 1];
+const loginDialog = document.getElementById('loginDialog');
+const loginForm = document.getElementById('loginForm');
+const viewer = document.getElementById('viewer');
+const hiddenArea = document.getElementById('hiddenArea');
+const returnButton = document.getElementById('returnButton');
+let progress = 0;
+let dwellTimer;
+let currentNumber = Number(slider.value);
+
+function trackNumber(Z){
+  if(Z === currentNumber) return;
+  currentNumber = Z;
+  clearTimeout(dwellTimer);
+  dwellTimer = setTimeout(()=>{
+    if(Z === sequence[progress]) progress++;
+    else progress = Z === sequence[0] ? 1 : 0;
+    if(progress === sequence.length){
+      progress = 0;
+      loginForm.reset();
+      loginDialog.showModal();
+    }
+  }, 2000);
+}
+
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden){
+    clearTimeout(dwellTimer);
+    progress = 0;
+  }
+});
+
+slider.addEventListener('input', ()=>goTo(Number(slider.value)));
+document.getElementById('cancelLogin').addEventListener('click', ()=>loginDialog.close());
+loginForm.addEventListener('submit', event=>{
+  event.preventDefault();
+  const valid = loginForm.elements.username.value === 'Halogen' &&
+    loginForm.elements.password.value === 'Halogen0517';
+  loginDialog.close();
+  loginForm.reset();
+  if(!valid){
+    window.alert('ユーザー名またはパスワードが違います。');
+    slider.focus();
+    return;
+  }
+  viewer.hidden = true;
+  hiddenArea.hidden = false;
+  returnButton.focus();
+});
+
+returnButton.addEventListener('click', ()=>{
+  hiddenArea.hidden = true;
+  viewer.hidden = false;
+  slider.focus();
 });
 
 const prevBtn = document.getElementById('prevBtn');
@@ -302,6 +373,7 @@ const nextBtn = document.getElementById('nextBtn');
 
 function goTo(Z){
   Z = Math.max(1, Math.min(54, Z));
+  trackNumber(Z);
   slider.value = Z;
   render(Z);
   prevBtn.disabled = Z<=1;
