@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電子配置ビューアー</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+:root{
+  --bg:#0a121e; --panel:#101d30; --line:#1e2d40; --box:#0d1826;
+  --text:#e7edf5; --text-dim:#6b7d93;
+  --s:#5eead4; --p:#fbbf24; --d:#f472b6;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  background:
+    radial-gradient(ellipse at 20% 0%, #0f2338 0%, transparent 55%),
+    radial-gradient(ellipse at 90% 100%, #14243a 0%, transparent 50%),
+    var(--bg);
+  color:var(--text); font-family:'Noto Sans JP', sans-serif;
+  min-height:100vh; padding:36px 18px; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:640px; margin:0 auto;}
+
+.top-row{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  margin-bottom:20px; gap:12px;
+}
+h1{
+  font-family:'Space Grotesk', sans-serif; font-size:24px; font-weight:700;
+  letter-spacing:-.01em;
+}
+.credit{
+  flex-shrink:0;
+  background:#ffffff; color:#cccccc;
+  font-family:'Noto Sans JP', sans-serif;
+  font-size:10px; font-weight:500;
+  padding:4px 8px; border-radius:8px;
+  white-space:nowrap;
+}
+
+.slider-panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  padding:16px 20px 14px; margin-bottom:18px;
+}
+.slider-top{
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-family:'IBM Plex Mono', monospace; margin-bottom:10px;
+}
+.slider-top .z-name{ font-size:13px; color:var(--text); display:flex; align-items:baseline; gap:8px; }
+.slider-top .z-name b{ font-size:28px; color:var(--s); font-family:'IBM Plex Mono', monospace; font-weight:700; }
+.slider-top .z-val{ font-size:12px; color:var(--text-dim); display:flex; align-items:baseline; gap:4px; }
+.slider-top .z-val .z-big{ font-size:28px; font-weight:700; color:var(--s); font-family:'IBM Plex Mono', monospace; }
+input[type=range]{
+  -webkit-appearance:none; width:100%; height:4px; border-radius:2px;
+  background:linear-gradient(90deg, var(--s), var(--d) 60%, var(--p));
+  outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+  background:var(--text); border:3px solid #0f1c2e;
+  box-shadow:0 0 0 1px var(--line); cursor:pointer; margin-top:-1px;
+}
+input[type=range]::-moz-range-thumb{
+  width:18px; height:18px; border-radius:50%; background:var(--text);
+  border:3px solid #0f1c2e; cursor:pointer;
+}
+
+.nav-row{ display:flex; gap:10px; margin-top:14px; }
+.nav-btn{
+  flex:1; padding:9px 0; border-radius:9px;
+  background:var(--box); border:1px solid var(--line); color:var(--text);
+  font-family:'Noto Sans JP', sans-serif; font-size:13px; font-weight:500;
+  cursor:pointer; transition:background .12s ease, border-color .12s ease;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  touch-action:manipulation;
+}
+.nav-btn:hover{ border-color:var(--s); color:var(--s); }
+.nav-btn:active{ background:color-mix(in srgb, var(--s) 12%, var(--box)); }
+.nav-btn:disabled{ opacity:.35; cursor:default; border-color:var(--line); color:var(--text); }
+
+.diagram-card{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px 20px;
+}
+.shell-row{
+  display:flex; align-items:flex-start; gap:16px;
+  padding:11px 0; border-bottom:1px dashed var(--line);
+}
+.shell-row:last-child{ border-bottom:none; }
+.shell-n{
+  font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-dim);
+  width:38px; flex-shrink:0; padding-top:16px;
+}
+.subshell-groups{ display:flex; flex-wrap:wrap; gap:16px; flex:1; }
+.subshell-group{ display:flex; flex-direction:column; align-items:center; gap:5px; }
+.subshell-label{ font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600; }
+.subshell-label.s{color:var(--s);} .subshell-label.p{color:var(--p);} .subshell-label.d{color:var(--d);}
+.orbital-boxes{ display:flex; gap:3px; }
+.obox{
+  width:28px; height:28px; border-radius:5px; background:var(--box); border:1px solid var(--line);
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-family:'IBM Plex Mono', monospace; color:var(--text);
+}
+.obox.gain{ box-shadow:inset 0 0 0 1.5px currentColor; }
+.obox.s.gain{ color:var(--s); background:color-mix(in srgb, var(--s) 14%, var(--box)); }
+.obox.p.gain{ color:var(--p); background:color-mix(in srgb, var(--p) 14%, var(--box)); }
+.obox.d.gain{ color:var(--d); background:color-mix(in srgb, var(--d) 14%, var(--box)); }
+.obox.empty{ opacity:.35; }
+
+.legend{
+  display:flex; gap:14px; flex-wrap:wrap; font-family:'IBM Plex Mono', monospace; font-size:10.5px;
+  color:var(--text-dim); padding-top:12px; margin-top:12px; border-top:1px solid var(--line);
+}
+.legend span{ display:flex; align-items:center; gap:5px; }
+.box-sample{ width:12px; height:12px; border-radius:3px; background:var(--box); border:1px solid var(--line); display:inline-block;}
+.box-sample.gain{ box-shadow:inset 0 0 0 1.5px var(--s); background:color-mix(in srgb, var(--s) 14%, var(--box)); }
+
+.summary{
+  margin-top:16px; font-size:13.5px; color:var(--text-dim); line-height:1.6;
+}
+.summary b{ color:var(--text); font-weight:600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-row">
+    <h1>電子配置</h1>
+    <div class="credit">作成者:kokaじゃない（AIを使用）</div>
+  </div>
+
+  <div class="slider-panel">
+    <div class="slider-top">
+      <span class="z-name" id="zName"><b>H</b> 水素</span>
+      <span class="z-val">Z = <span class="z-big" id="zLabel">1</span></span>
+    </div>
+    <input type="range" id="zSlider" min="1" max="54" value="1" step="1">
+    <div class="nav-row">
+      <button id="prevBtn" class="nav-btn">← Prev</button>
+      <button id="nextBtn" class="nav-btn">Next →</button>
+    </div>
+  </div>
+
+  <div class="diagram-card">
+    <div id="diagram"></div>
+    <div class="legend">
+      <span><i class="box-sample"></i> 軌道</span>
+      <span>↑ / ↑↓ = スピン</span>
+      <span><i class="box-sample gain"></i> Z−1から増えた電子</span>
+      <span>n = 電子殻</span>
+    </div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+</div>
+
+<script>
+const ELEMENTS = [
+["H","水素"],["He","ヘリウム"],["Li","リチウム"],["Be","ベリリウム"],["B","ホウ素"],["C","炭素"],
+["N","窒素"],["O","酸素"],["F","フッ素"],["Ne","ネオン"],["Na","ナトリウム"],["Mg","マグネシウム"],
+["Al","アルミニウム"],["Si","ケイ素"],["P","リン"],["S","硫黄"],["Cl","塩素"],["Ar","アルゴン"],
+["K","カリウム"],["Ca","カルシウム"],["Sc","スカンジウム"],["Ti","チタン"],["V","バナジウム"],["Cr","クロム"],
+["Mn","マンガン"],["Fe","鉄"],["Co","コバルト"],["Ni","ニッケル"],["Cu","銅"],["Zn","亜鉛"],
+["Ga","ガリウム"],["Ge","ゲルマニウム"],["As","ヒ素"],["Se","セレン"],["Br","臭素"],["Kr","クリプトン"],
+["Rb","ルビジウム"],["Sr","ストロンチウム"],["Y","イットリウム"],["Zr","ジルコニウム"],["Nb","ニオブ"],["Mo","モリブデン"],
+["Tc","テクネチウム"],["Ru","ルテニウム"],["Rh","ロジウム"],["Pd","パラジウム"],["Ag","銀"],["Cd","カドミウム"],
+["In","インジウム"],["Sn","スズ"],["Sb","アンチモン"],["Te","テルル"],["I","ヨウ素"],["Xe","キセノン"]
+];
+
+const FILL_ORDER = ["1s","2s","2p","3s","3p","4s","3d","4p","5s","4d","5p"];
+const CAP = {s:2,p:6,d:10};
+const ORB_COUNT = {s:1,p:3,d:5};
+
+const EXCEPTIONS = {
+  24:{"3d":5,"4s":1}, 29:{"3d":10,"4s":1},
+  41:{"4d":4,"5s":1}, 42:{"4d":5,"5s":1}, 44:{"4d":7,"5s":1},
+  45:{"4d":8,"5s":1}, 46:{"4d":10,"5s":0}, 47:{"4d":10,"5s":1}
+};
+
+const DISPLAY_ORDER = ["1s","2s","2p","3s","3p","3d","4s","4p","4d","5s","5p"];
+
+function getFillInfo(Z){
+  let remaining = Z;
+  const counts = {};
+  const touched = [];
+  for(const sub of FILL_ORDER){
+    if(remaining<=0) break;
+    touched.push(sub);
+    const l = sub.slice(-1);
+    const put = Math.min(CAP[l], remaining);
+    counts[sub] = put;
+    remaining -= put;
+  }
+  let lastIdx = touched.length ? FILL_ORDER.indexOf(touched[touched.length-1]) : -1;
+  if(EXCEPTIONS[Z]){
+    Object.entries(EXCEPTIONS[Z]).forEach(([sub,val])=>{
+      counts[sub] = val;
+      if(!touched.includes(sub)) touched.push(sub);
+      const idx = FILL_ORDER.indexOf(sub);
+      if(idx>lastIdx) lastIdx = idx;
+    });
+  }
+  touched.sort((a,b)=>FILL_ORDER.indexOf(a)-FILL_ORDER.indexOf(b));
+  const preview = (lastIdx+1 < FILL_ORDER.length) ? FILL_ORDER[lastIdx+1] : null;
+  return {counts, touched, preview};
+}
+
+function orbitalStates(sub, count){
+  const l = sub.slice(-1);
+  const n = ORB_COUNT[l];
+  const arr = new Array(n).fill(0);
+  const c = count || 0;
+  const single = Math.min(c, n);
+  for(let i=0;i<single;i++) arr[i]=1;
+  const remain = c - n;
+  if(remain>0){ for(let i=0;i<remain;i++) arr[i]=2; }
+  return arr;
+}
+
+function toSup(n){
+  const map = {0:"⁰",1:"¹",2:"²",3:"³",4:"⁴",5:"⁵",6:"⁶",7:"⁷",8:"⁸",9:"⁹"};
+  return String(n).split("").map(d=>map[d]).join("");
+}
+
+const slider = document.getElementById('zSlider');
+const zLabel = document.getElementById('zLabel');
+const zName = document.getElementById('zName');
+const diagram = document.getElementById('diagram');
+const summary = document.getElementById('summary');
+
+function render(Z){
+  const [sym, ja] = ELEMENTS[Z-1];
+  zLabel.textContent = Z;
+  zName.innerHTML = "<b>" + sym + "</b> " + ja;
+
+  const cur = getFillInfo(Z);
+  const prevCounts = Z>1 ? getFillInfo(Z-1).counts : {};
+
+  let configText = "";
+  DISPLAY_ORDER.forEach(sub=>{
+    const n = cur.counts[sub];
+    if(n) configText += sub + toSup(n) + " ";
+  });
+  summary.innerHTML = "<b>" + ja + "（" + sym + "）</b>は " + Z + " 個の電子を持ちます：" + configText.trim();
+
+  const showList = cur.touched.slice();
+  if(cur.preview && !showList.includes(cur.preview)) showList.push(cur.preview);
+
+  const shells = {};
+  showList.forEach(sub=>{
+    const n = parseInt(sub[0]);
+    if(!shells[n]) shells[n] = [];
+    shells[n].push(sub);
+  });
+  Object.values(shells).forEach(list=>list.sort((a,b)=>DISPLAY_ORDER.indexOf(a)-DISPLAY_ORDER.indexOf(b)));
+
+  diagram.innerHTML = "";
+  Object.keys(shells).map(Number).sort((a,b)=>a-b).forEach(n=>{
+    const row = document.createElement('div');
+    row.className = "shell-row";
+    row.innerHTML = `<div class="shell-n">n = ${n}</div>`;
+    const groupsWrap = document.createElement('div');
+    groupsWrap.className = "subshell-groups";
+
+    shells[n].forEach(sub=>{
+      const l = sub.slice(-1);
+      const count = cur.counts[sub] || 0;
+      const arr = orbitalStates(sub, count);
+      const prevArr = orbitalStates(sub, prevCounts[sub] || 0);
+
+      const group = document.createElement('div');
+      group.className = "subshell-group";
+      group.innerHTML = `<div class="subshell-label ${l}">${sub}</div>`;
+
+      const boxesWrap = document.createElement('div');
+      boxesWrap.className = "orbital-boxes";
+      arr.forEach((state,i)=>{
+        const box = document.createElement('div');
+        const gained = state > prevArr[i];
+        box.className = "obox " + l + (gained ? " gain":"") + (state===0 ? " empty":"");
+        box.textContent = state===1 ? "↑" : state===2 ? "↑↓" : "";
+        boxesWrap.appendChild(box);
+      });
+      group.appendChild(boxesWrap);
+      groupsWrap.appendChild(group);
+    });
+
+    row.appendChild(groupsWrap);
+    diagram.appendChild(row);
+  });
+}
+
+slider.addEventListener('input', ()=>{
+  const Z = parseInt(slider.value);
+  render(Z);
+  prevBtn.disabled = Z<=1;
+  nextBtn.disabled = Z>=54;
+});
+
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+function goTo(Z){
+  Z = Math.max(1, Math.min(54, Z));
+  slider.value = Z;
+  render(Z);
+  prevBtn.disabled = Z<=1;
+  nextBtn.disabled = Z>=54;
+}
+
+function stepFrom(delta){
+  goTo(parseInt(slider.value)+delta);
+}
+
+function setupHold(btn, delta){
+  let holdTimeout, repeatInterval, fired=false;
+  const start = (e)=>{
+    e.preventDefault();
+    fired = false;
+    stepFrom(delta);
+    holdTimeout = setTimeout(()=>{
+      repeatInterval = setInterval(()=> stepFrom(delta), 90);
+    }, 400);
+  };
+  const stop = ()=>{
+    clearTimeout(holdTimeout);
+    clearInterval(repeatInterval);
+  };
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('pointerup', stop);
+  btn.addEventListener('pointerleave', stop);
+  btn.addEventListener('pointercancel', stop);
+}
+
+setupHold(prevBtn, -1);
+setupHold(nextBtn, 1);
+
+render(1);
+prevBtn.disabled = true;
+</script>
+</body>
+</html>
