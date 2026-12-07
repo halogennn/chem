@@ -339,10 +339,6 @@ numberInput.addEventListener('input', ()=>numberInput.setCustomValidity(''));
 document.getElementById('numberForm').addEventListener('submit', event=>{
   event.preventDefault();
   const code = numberInput.value.normalize('NFKC').trim();
-  if(code === unlockSequence.join('')){
-    openLogin();
-    return;
-  }
   const Z = Number(code);
   if(!/^\d+$/.test(code) || Z < 1 || Z > ELEMENTS.length){
     numberInput.setCustomValidity('1～54の原子番号を入力してください。');
