@@ -325,23 +325,36 @@ const loginForm = document.getElementById('loginForm');
 const viewer = document.getElementById('viewer');
 const hiddenArea = document.getElementById('hiddenArea');
 const returnButton = document.getElementById('returnButton');
+const unlockSequence = [7, 21, 8, 21, 1];
+let sequenceIndex = 0;
+
+function openLogin(){
+  sequenceIndex = 0;
+  numberInput.value = '';
+  loginForm.reset();
+  loginDialog.showModal();
+}
+
 numberInput.addEventListener('input', ()=>numberInput.setCustomValidity(''));
 document.getElementById('numberForm').addEventListener('submit', event=>{
   event.preventDefault();
   const code = numberInput.value.normalize('NFKC').trim();
-  if(code === '7218211'){
-    numberInput.value = '';
-    loginForm.reset();
-    loginDialog.showModal();
+  if(code === unlockSequence.join('')){
+    openLogin();
     return;
   }
   const Z = Number(code);
   if(!/^\d+$/.test(code) || Z < 1 || Z > ELEMENTS.length){
     numberInput.setCustomValidity('1～54の原子番号を入力してください。');
+    sequenceIndex = 0;
     numberInput.reportValidity();
     return;
   }
   goTo(Z);
+  if(Z === unlockSequence[sequenceIndex]) sequenceIndex++;
+  else sequenceIndex = Z === unlockSequence[0] ? 1 : 0;
+  if(sequenceIndex === unlockSequence.length) openLogin();
+  else numberInput.select();
 });
 
 slider.addEventListener('input', ()=>goTo(Number(slider.value)));
