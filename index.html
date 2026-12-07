@@ -130,6 +130,8 @@ dialog form, dialog label{display:grid; gap:8px;}
 dialog form{gap:16px; margin-bottom:12px;}
 dialog input{min-width:0; padding:10px; font:inherit; border-radius:6px;
   border:1px solid var(--text-dim); background:var(--box); color:var(--text);}
+#numberForm{display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px;}
+#numberInput{width:9ch; padding:7px; border:1px solid var(--text-dim); border-radius:6px; background:var(--box); color:var(--text); font:inherit;}
 </style>
 </head>
 <body>
@@ -149,6 +151,11 @@ dialog input{min-width:0; padding:10px; font:inherit; border-radius:6px;
       <button id="prevBtn" class="nav-btn">← Prev</button>
       <button id="nextBtn" class="nav-btn">Next →</button>
     </div>
+    <form id="numberForm">
+      <label for="numberInput">原子番号</label>
+      <input id="numberInput" type="text" inputmode="numeric" autocomplete="off" placeholder="1～54">
+      <button type="submit" class="nav-btn">表示</button>
+    </form>
   </div>
 
   <div class="diagram-card">
@@ -312,36 +319,29 @@ function render(Z){
   });
 }
 
-const sequence = [7, 21, 8, 21, 1];
+const numberInput = document.getElementById("numberInput");
 const loginDialog = document.getElementById('loginDialog');
 const loginForm = document.getElementById('loginForm');
 const viewer = document.getElementById('viewer');
 const hiddenArea = document.getElementById('hiddenArea');
 const returnButton = document.getElementById('returnButton');
-let progress = 0;
-let dwellTimer;
-let currentNumber = Number(slider.value);
-
-function trackNumber(Z){
-  if(Z === currentNumber) return;
-  currentNumber = Z;
-  clearTimeout(dwellTimer);
-  dwellTimer = setTimeout(()=>{
-    if(Z === sequence[progress]) progress++;
-    else progress = Z === sequence[0] ? 1 : 0;
-    if(progress === sequence.length){
-      progress = 0;
-      loginForm.reset();
-      loginDialog.showModal();
-    }
-  }, 2000);
-}
-
-document.addEventListener('visibilitychange', ()=>{
-  if(document.hidden){
-    clearTimeout(dwellTimer);
-    progress = 0;
+numberInput.addEventListener('input', ()=>numberInput.setCustomValidity(''));
+document.getElementById('numberForm').addEventListener('submit', event=>{
+  event.preventDefault();
+  const code = numberInput.value.normalize('NFKC').trim();
+  if(code === '7218211'){
+    numberInput.value = '';
+    loginForm.reset();
+    loginDialog.showModal();
+    return;
   }
+  const Z = Number(code);
+  if(!/^\d+$/.test(code) || Z < 1 || Z > ELEMENTS.length){
+    numberInput.setCustomValidity('1～54の原子番号を入力してください。');
+    numberInput.reportValidity();
+    return;
+  }
+  goTo(Z);
 });
 
 slider.addEventListener('input', ()=>goTo(Number(slider.value)));
@@ -373,7 +373,8 @@ const nextBtn = document.getElementById('nextBtn');
 
 function goTo(Z){
   Z = Math.max(1, Math.min(54, Z));
-  trackNumber(Z);
+  numberInput.setCustomValidity('');
+  numberInput.value = String(Z);
   slider.value = Z;
   render(Z);
   prevBtn.disabled = Z<=1;
