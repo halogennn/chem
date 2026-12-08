@@ -134,6 +134,12 @@ dialog input{min-width:0; padding:10px; font:inherit; border-radius:6px;
   border:1px solid var(--text-dim); background:var(--box); color:var(--text);}
 #numberForm{display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px;}
 #numberInput{width:9ch; padding:7px; border:1px solid var(--text-dim); border-radius:6px; background:var(--box); color:var(--text); font:inherit;}
+.top-row, .slider-panel, .diagram-card, button, dialog label{
+  -webkit-user-select:none; user-select:none;
+}
+input:not([type="range"]), .summary{
+  -webkit-user-select:text; user-select:text;
+}
 </style>
 </head>
 <body>
