@@ -10,7 +10,7 @@
 :root{
   --bg:#0a121e; --panel:#101d30; --line:#1e2d40; --box:#0d1826;
   --text:#e7edf5; --text-dim:#6b7d93;
-  --s:#5eead4; --p:#fbbf24; --d:#f472b6;
+  --s:#5eead4; --p:#fbbf24; --d:#f472b6; --f:#a5b4fc;
 }
 *{box-sizing:border-box; margin:0; padding:0;}
 body{
@@ -96,6 +96,7 @@ input[type=range]::-moz-range-thumb{
 .subshell-group{ display:flex; flex-direction:column; align-items:center; gap:5px; }
 .subshell-label{ font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600; }
 .subshell-label.s{color:var(--s);} .subshell-label.p{color:var(--p);} .subshell-label.d{color:var(--d);}
+.subshell-label.f{color:var(--f);}
 .orbital-boxes{ display:flex; gap:3px; }
 .obox{
   width:28px; height:28px; border-radius:5px; background:var(--box); border:1px solid var(--line);
@@ -105,6 +106,7 @@ input[type=range]::-moz-range-thumb{
 .obox.gain{ box-shadow:inset 0 0 0 1.5px currentColor; }
 .obox.s.gain{ color:var(--s); background:color-mix(in srgb, var(--s) 14%, var(--box)); }
 .obox.p.gain{ color:var(--p); background:color-mix(in srgb, var(--p) 14%, var(--box)); }
+.obox.f.gain{ color:var(--f); background:color-mix(in srgb, var(--f) 14%, var(--box)); }
 .obox.d.gain{ color:var(--d); background:color-mix(in srgb, var(--d) 14%, var(--box)); }
 .obox.empty{ opacity:.35; }
 
@@ -146,14 +148,14 @@ dialog input{min-width:0; padding:10px; font:inherit; border-radius:6px;
       <span class="z-name" id="zName"><b>H</b> 水素</span>
       <span class="z-val">Z = <span class="z-big" id="zLabel">1</span></span>
     </div>
-    <input type="range" id="zSlider" min="1" max="54" value="1" step="1">
+    <input type="range" id="zSlider" min="1" max="86" value="1" step="1">
     <div class="nav-row">
       <button id="prevBtn" class="nav-btn">← Prev</button>
       <button id="nextBtn" class="nav-btn">Next →</button>
     </div>
     <form id="numberForm">
       <label for="numberInput">原子番号</label>
-      <input id="numberInput" type="text" inputmode="numeric" autocomplete="off" placeholder="1～54">
+      <input id="numberInput" type="text" inputmode="numeric" autocomplete="off" placeholder="1～86">
       <button type="submit" class="nav-btn">表示</button>
     </form>
   </div>
@@ -193,20 +195,28 @@ const ELEMENTS = [
 ["Ga","ガリウム"],["Ge","ゲルマニウム"],["As","ヒ素"],["Se","セレン"],["Br","臭素"],["Kr","クリプトン"],
 ["Rb","ルビジウム"],["Sr","ストロンチウム"],["Y","イットリウム"],["Zr","ジルコニウム"],["Nb","ニオブ"],["Mo","モリブデン"],
 ["Tc","テクネチウム"],["Ru","ルテニウム"],["Rh","ロジウム"],["Pd","パラジウム"],["Ag","銀"],["Cd","カドミウム"],
-["In","インジウム"],["Sn","スズ"],["Sb","アンチモン"],["Te","テルル"],["I","ヨウ素"],["Xe","キセノン"]
+["In","インジウム"],["Sn","スズ"],["Sb","アンチモン"],["Te","テルル"],["I","ヨウ素"],["Xe","キセノン"],
+["Cs","セシウム"],["Ba","バリウム"],["La","ランタン"],["Ce","セリウム"],["Pr","プラセオジム"],["Nd","ネオジム"],
+["Pm","プロメチウム"],["Sm","サマリウム"],["Eu","ユウロピウム"],["Gd","ガドリニウム"],["Tb","テルビウム"],["Dy","ジスプロシウム"],
+["Ho","ホルミウム"],["Er","エルビウム"],["Tm","ツリウム"],["Yb","イッテルビウム"],["Lu","ルテチウム"],["Hf","ハフニウム"],
+["Ta","タンタル"],["W","タングステン"],["Re","レニウム"],["Os","オスミウム"],["Ir","イリジウム"],["Pt","白金"],
+["Au","金"],["Hg","水銀"],["Tl","タリウム"],["Pb","鉛"],["Bi","ビスマス"],["Po","ポロニウム"],
+["At","アスタチン"],["Rn","ラドン"]
 ];
 
-const FILL_ORDER = ["1s","2s","2p","3s","3p","4s","3d","4p","5s","4d","5p"];
-const CAP = {s:2,p:6,d:10};
-const ORB_COUNT = {s:1,p:3,d:5};
+const FILL_ORDER = ["1s","2s","2p","3s","3p","4s","3d","4p","5s","4d","5p","6s","4f","5d","6p"];
+const CAP = {s:2,p:6,d:10,f:14};
+const ORB_COUNT = {s:1,p:3,d:5,f:7};
 
 const EXCEPTIONS = {
   24:{"3d":5,"4s":1}, 29:{"3d":10,"4s":1},
   41:{"4d":4,"5s":1}, 42:{"4d":5,"5s":1}, 44:{"4d":7,"5s":1},
-  45:{"4d":8,"5s":1}, 46:{"4d":10,"5s":0}, 47:{"4d":10,"5s":1}
+  45:{"4d":8,"5s":1}, 46:{"4d":10,"5s":0}, 47:{"4d":10,"5s":1},
+  57:{"4f":0,"5d":1}, 58:{"4f":1,"5d":1}, 64:{"4f":7,"5d":1},
+  78:{"5d":9,"6s":1}, 79:{"5d":10,"6s":1}
 };
 
-const DISPLAY_ORDER = ["1s","2s","2p","3s","3p","3d","4s","4p","4d","5s","5p"];
+const DISPLAY_ORDER = ["1s","2s","2p","3s","3p","3d","4s","4p","4d","4f","5s","5p","5d","6s","6p"];
 
 function getFillInfo(Z){
   let remaining = Z;
@@ -341,7 +351,7 @@ document.getElementById('numberForm').addEventListener('submit', event=>{
   const code = numberInput.value.normalize('NFKC').trim();
   const Z = Number(code);
   if(!/^\d+$/.test(code) || Z < 1 || Z > ELEMENTS.length){
-    numberInput.setCustomValidity('1～54の原子番号を入力してください。');
+    numberInput.setCustomValidity('1～86の原子番号を入力してください。');
     sequenceIndex = 0;
     numberInput.reportValidity();
     return;
@@ -381,13 +391,13 @@ const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 
 function goTo(Z){
-  Z = Math.max(1, Math.min(54, Z));
+  Z = Math.max(1, Math.min(ELEMENTS.length, Z));
   numberInput.setCustomValidity('');
   numberInput.value = String(Z);
   slider.value = Z;
   render(Z);
   prevBtn.disabled = Z<=1;
-  nextBtn.disabled = Z>=54;
+  nextBtn.disabled = Z>=ELEMENTS.length;
 }
 
 function stepFrom(delta){
